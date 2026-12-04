@@ -1,0 +1,480 @@
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Bold font.ttf");
+  font-weight: bold;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Bold Italic font.ttf");
+  font-weight: bold;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Book font.ttf");
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Book Italic font.ttf");
+  font-weight: 500;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Extra Black font.ttf");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Heavy font.ttf");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Heavy Italic font.ttf");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/futura medium bt.ttf");
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Medium Italic font.ttf");
+  font-weight: 300;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/futura medium condensed bt.ttf");
+  font-weight: 200;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/futura light bt.ttf");
+  font-weight: 100;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Futura";
+  src: url("/font-style/Futura Light Italic font.ttf");
+  font-weight: 100;
+  font-style: italic;
+}
+
+.portfolio-shell {
+  font-family: "Futura", sans-serif;
+  padding-left: 30px;
+  padding-right: 30px;
+  padding-bottom: 30px;
+  background-color: #ffffff;
+  color: #000000;
+  min-height: 100vh;
+}
+
+.portfolio-shell .navbar {
+  margin-top: 10px;
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.portfolio-shell .logo {
+  background-color: white;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.portfolio-shell .feature-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.portfolio-shell .feature-list li {
+  list-style: none;
+  display: inline-block;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.portfolio-shell .feature-list a {
+  text-decoration: none;
+  color: black;
+}
+
+.portfolio-shell .feature-list a:hover {
+  text-decoration: underline;
+}
+
+.portfolio-shell .hero {
+  margin-top: 10px;
+  background-image: url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
+  min-height: 85vh;
+  background-position: center;
+  border-radius: 12px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.portfolio-shell .content {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.portfolio-shell .content .content-wrapper {
+  width: 100%;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 1) 0%, rgba(0, 212, 255, 0) 100%);
+  padding-top: 48px;
+  padding-bottom: 20px;
+  padding-left: 50px;
+  padding-right: 30px;
+}
+
+.portfolio-shell .content .content-wrapper h1 {
+  text-transform: uppercase;
+  color: white;
+  font-family: "Futura", sans-serif;
+  font-style: normal;
+  font-weight: 300;
+  font-size: 32px;
+}
+
+.portfolio-shell .content .content-wrapper p {
+  position: relative;
+  text-transform: uppercase;
+  color: white;
+  font-family: "Futura", sans-serif;
+  font-style: normal;
+  font-weight: 300;
+  font-size: 16px;
+}
+
+.portfolio-shell #about {
+  padding-top: 80px;
+  align-items: center;
+  flex-direction: column;
+  display: flex;
+  width: 100%;
+}
+
+.portfolio-shell .about-me h1 {
+  font-family: "Futura", sans-serif;
+  font-weight: 300;
+  font-style: normal;
+  font-size: 24px;
+}
+
+.portfolio-shell .content-about {
+  padding-top: 10px;
+  font-family: "Futura", sans-serif;
+  font-weight: 100;
+  font-style: normal;
+  text-align: center;
+  font-size: 24px;
+  width: 100%;
+  max-width: 1100px;
+  line-height: 1.5;
+}
+
+.portfolio-shell #project {
+  padding-top: 120px;
+  width: 100%;
+}
+
+.portfolio-shell .project-list {
+  width: 100%;
+  display: flex;
+  padding-bottom: 20px;
+}
+
+.portfolio-shell .project-category {
+  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  list-style: none;
+}
+
+.portfolio-shell .project-category button,
+.portfolio-shell .project-category a {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  color: grey;
+  font-size: 24px;
+  font-family: "Futura", sans-serif;
+  font-weight: 300;
+  font-style: normal;
+}
+
+.portfolio-shell .project-category button:hover,
+.portfolio-shell .project-category button.active,
+.portfolio-shell .project-category a:hover,
+.portfolio-shell .project-category a.active {
+  color: black;
+  text-decoration: underline;
+}
+
+.portfolio-shell .row {
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.portfolio-shell .wrapper {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+.portfolio-shell .wrapper .list-porto {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 4 / 3;
+  background-color: #f3f3f3;
+}
+
+.portfolio-shell .wrapper .list-porto img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+}
+
+.portfolio-shell .wrapper .list-porto .list-porto-descriptions {
+  left: 0;
+  bottom: 0;
+  position: absolute;
+  color: white;
+  padding: 36px 20px 20px 20px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 1) 0%, rgba(0, 212, 255, 0) 100%);
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.portfolio-shell .wrapper .list-porto:hover .list-porto-descriptions {
+  opacity: 1;
+}
+
+.portfolio-shell .wrapper .list-porto-descriptions .porto-title {
+  font-weight: 300;
+  font-style: normal;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+.portfolio-shell .wrapper .list-porto-descriptions .porto-desc {
+  font-weight: 100;
+  font-style: normal;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.portfolio-shell .load-more {
+  padding-top: 80px;
+  display: flex;
+  justify-content: center;
+}
+
+.portfolio-shell .load-more button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: "Futura", sans-serif;
+  font-weight: 100;
+  font-style: normal;
+  font-size: 24px;
+  opacity: 50%;
+  transition: opacity 0.2s ease;
+}
+
+.portfolio-shell .load-more button:hover {
+  opacity: 100%;
+}
+
+.portfolio-shell #contact {
+  border-top: 1px solid #9a9a9a;
+  margin-top: 100px;
+}
+
+.portfolio-shell .personal-contact {
+  margin-top: 50px;
+}
+
+.portfolio-shell .personal-contact .name {
+  font-weight: 200;
+  font-style: normal;
+  font-size: 32px;
+}
+
+.portfolio-shell .personal-contact-detail {
+  margin-top: 50px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: space-between;
+}
+
+.portfolio-shell .row-contact p {
+  font-weight: 100;
+  font-style: normal;
+  font-size: 24px;
+}
+
+.portfolio-shell .all-right-reserved {
+  margin-top: 50px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-weight: 100;
+  font-style: normal;
+  font-size: 16px;
+}
+
+.portfolio-shell .admin-footer-link {
+  color: #6b7280;
+  text-decoration: none;
+}
+
+.portfolio-shell .admin-footer-link:hover {
+  color: #000000;
+  text-decoration: underline;
+}
+
+/* Project-Detail */
+.portfolio-shell .hero-2 {
+  margin-top: 10px;
+  background-image: url("https://images.unsplash.com/photo-1494526585095-c41746248156?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
+  min-height: 85vh;
+  background-position: center;
+  border-radius: 12px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+.portfolio-shell #porto-description-details {
+  margin-top: 50px;
+}
+
+.portfolio-shell .category-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: space-between;
+}
+
+.portfolio-shell .category-list .category-description .category-title {
+  font-weight: 100;
+  font-style: normal;
+  font-size: 20px;
+}
+
+.portfolio-shell .category-list .category-description .category-desc {
+  font-weight: 300;
+  font-style: normal;
+  font-size: 20px;
+}
+
+.portfolio-shell .porto-description-detail-text {
+  margin-top: 50px;
+}
+
+.portfolio-shell .porto-description-detail-text-users {
+  font-weight: 100;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.portfolio-shell #porto-gallery {
+  margin-top: 50px;
+  display: flex;
+  justify-content: center;
+}
+
+.portfolio-shell .porto-gallery-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 15px;
+  max-width: 1200px;
+  width: 100%;
+}
+
+.portfolio-shell .porto-gallery-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.portfolio-shell .porto-gallery-column img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .portfolio-shell {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .portfolio-shell .feature-list li {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .portfolio-shell .wrapper {
+    grid-template-columns: 1fr;
+  }
+
+  .portfolio-shell .project-category button,
+  .portfolio-shell .project-category a {
+    font-size: 18px;
+  }
+}
