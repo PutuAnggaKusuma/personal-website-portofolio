@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="w-tail-fade" x1="40" y1="20" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.32" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#111111" />
+  <path
+    d="M15.5 20.5L22.5 44L32 25.5L41.5 44"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M41.5 44L48.5 20.5"
+    stroke="url(#w-tail-fade)"
+    stroke-width="3.6"
+    stroke-linecap="square"
+  />
+</svg>

@@ -23,7 +23,12 @@ create table if not exists public.portofolio_medias (
   created_at timestamptz not null default now()
 );
 
--- 3. Aktifkan Row Level Security (RLS)
+-- 3. Berikan hak akses tabel ke role anon & authenticated, lalu aktifkan Row Level Security (RLS)
+grant usage on schema public to anon, authenticated;
+grant select on table public.portofolios, public.portofolio_medias to anon, authenticated;
+grant insert, update, delete on table public.portofolios, public.portofolio_medias to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 alter table public.portofolios enable row level security;
 alter table public.portofolio_medias enable row level security;
 

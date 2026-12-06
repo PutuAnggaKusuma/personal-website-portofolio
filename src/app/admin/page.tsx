@@ -41,10 +41,12 @@ export default async function AdminPage() {
     redirect("/login");
   }
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("portofolios")
     .select("*, portofolio_medias(*)")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .order("id", { referencedTable: "portofolio_medias", ascending: true });
 
   const initialProjects = (data ?? []) as PortofolioWithMedias[];
 
@@ -52,6 +54,7 @@ export default async function AdminPage() {
     <AdminDashboard
       initialProjects={initialProjects}
       userEmail={user.email ?? "Admin"}
+      initialError={error ? `Gagal memuat portofolio: ${error.message}` : null}
     />
   );
 }
