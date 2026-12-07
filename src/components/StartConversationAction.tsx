@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { STUDIO_CONTACT } from "@/lib/contact";
 
-const WHATSAPP_URL =
-  "https://wa.me/6283115392387?text=Hello%20Wikan%2C%20I%20would%20like%20to%20discuss%20an%20architectural%20or%20spatial%20design%20project.";
-const EMAIL_ADDRESS = "Wikans@gmail.com";
-const MAILTO_URL = `mailto:${EMAIL_ADDRESS}?subject=Project%20Inquiry%20-%20Wikan`;
-const INSTAGRAM_URL = "https://www.instagram.com/at.maha";
+const WHATSAPP_URL = STUDIO_CONTACT.whatsappUrl;
+const EMAIL_ADDRESS = STUDIO_CONTACT.email;
+const GMAIL_URL = STUDIO_CONTACT.gmailUrl;
+const INSTAGRAM_URL = STUDIO_CONTACT.instagramUrl;
 
 export default function StartConversationAction() {
   const [open, setOpen] = useState(false);
@@ -138,7 +138,9 @@ export default function StartConversationAction() {
                 <div>
                   <p className="arch-modal-row-label">01 / Fastest Response</p>
                   <p className="arch-modal-row-title">Chat via WhatsApp</p>
-                  <p className="arch-modal-row-sub">+6283115392387</p>
+                  <p className="arch-modal-row-sub">
+                    {STUDIO_CONTACT.phoneDisplay}
+                  </p>
                 </div>
                 <span className="arch-modal-row-cta">Open Chat</span>
               </a>
@@ -150,7 +152,7 @@ export default function StartConversationAction() {
                   <p className="arch-modal-row-sub" aria-live="polite">
                     {copied
                       ? "Email address copied to clipboard."
-                      : "Copy email or open your mail client."}
+                      : "Copy email or compose in Gmail."}
                   </p>
                 </div>
                 <div className="arch-modal-email-btns">
@@ -161,8 +163,13 @@ export default function StartConversationAction() {
                   >
                     {copied ? "Copied" : "Copy Email"}
                   </button>
-                  <a href={MAILTO_URL} className="arch-modal-secondary-link">
-                    Open Mail App
+                  <a
+                    href={GMAIL_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="arch-modal-secondary-link"
+                  >
+                    Open Gmail
                   </a>
                 </div>
               </div>
@@ -176,7 +183,9 @@ export default function StartConversationAction() {
                 <div>
                   <p className="arch-modal-row-label">03 / Social &amp; Updates</p>
                   <p className="arch-modal-row-title">Message via Instagram</p>
-                  <p className="arch-modal-row-sub">@at.maha</p>
+                  <p className="arch-modal-row-sub">
+                    {STUDIO_CONTACT.instagramHandle}
+                  </p>
                 </div>
                 <span className="arch-modal-row-cta">Open Profile</span>
               </a>

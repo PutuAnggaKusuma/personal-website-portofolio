@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { STUDIO_CONTACT } from "@/lib/contact";
 import BackToTopButton from "./BackToTopButton";
 import { Reveal } from "./ScrollReveal";
 import StartConversationAction from "./StartConversationAction";
@@ -36,47 +36,41 @@ export default function PortfolioFooter() {
             <div className="arch-footer-columns">
               <div>
                 <p className="arch-footer-label">Phone</p>
-                <a href="tel:+6283115392387" className="arch-footer-link">
-                  +6283115392387
+                <a href={STUDIO_CONTACT.phoneHref} className="arch-footer-link">
+                  {STUDIO_CONTACT.phoneDisplay}
                 </a>
               </div>
 
               <div>
                 <p className="arch-footer-label">Project Inquiries</p>
                 <a
-                  href="mailto:Wikans@gmail.com"
+                  href={`mailto:${STUDIO_CONTACT.email}`}
                   className="arch-footer-link"
                 >
-                  Wikans@gmail.com
+                  {STUDIO_CONTACT.email}
                 </a>
               </div>
 
               <div>
                 <p className="arch-footer-label">Instagram</p>
                 <a
-                  href="https://www.instagram.com/at.maha"
+                  href={STUDIO_CONTACT.instagramUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="arch-footer-link"
                 >
-                  @at.maha
+                  {STUDIO_CONTACT.instagramHandle}
                 </a>
               </div>
 
               <div>
-                <p className="arch-footer-label">Workspace</p>
-                <Link href="/admin" className="arch-footer-link">
-                  Admin Dashboard
-                </Link>
+                <p className="arch-footer-label">Commissions</p>
+                <p className="arch-footer-value">Open for Inquiries</p>
               </div>
             </div>
 
             <div className="arch-footer-bottom">
               <span>2026 Wikan. All rights reserved.</span>
-              <span>
-                Note: Studio bio and contact entries can be updated prior to
-                launch.
-              </span>
             </div>
           </Reveal>
         </div>

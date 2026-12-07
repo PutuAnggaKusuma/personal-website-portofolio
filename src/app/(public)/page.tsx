@@ -127,8 +127,7 @@ export default async function HomePage({
                 <p className="arch-about-sub">
                   Working directly with each client from initial sketch to
                   detailed design, every project is approached as a focused
-                  collaboration rather than a formula. (Placeholder biography text,
-                  ready to be customized with Wikan&apos;s personal background.)
+                  collaboration rather than a formula.
                 </p>
               </Reveal>
             </div>
