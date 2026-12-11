@@ -116,7 +116,9 @@ export default function HeroSlider({ portofolios }: HeroSliderProps) {
         <div className="arch-container">
           <div className="arch-hero-topmeta">
             <span>
-              {current.isPlaceholder ? "Studio Showcase" : "Featured Project"}
+              {current.isPlaceholder
+                ? "Architectural Showcase"
+                : "Featured Project"}
             </span>
             <span>{counterText}</span>
           </div>

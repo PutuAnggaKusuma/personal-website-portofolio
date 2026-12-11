@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import WikanMark from "@/components/WikanMark";
+import { validateEmailAddress } from "@/lib/form-validators";
 import { createClient } from "@/lib/supabase/client";
 
 const LOGIN_BACKDROP_IMAGE =
@@ -13,20 +14,91 @@ export default function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>(
+    {}
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [autofilledFields, setAutofilledFields] = useState<{
+    email: boolean;
+    password: boolean;
+  }>({ email: false, password: false });
+
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+
+  const checkElementAutofill = useCallback(
+    (el: HTMLInputElement | null): boolean => {
+      if (!el) return false;
+      try {
+        return el.matches(":autofill") || el.matches(":-webkit-autofill");
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
+
+  const syncAutofilledValues = useCallback(() => {
+    const emailEl = emailInputRef.current;
+    const passwordEl = passwordInputRef.current;
+
+    const domEmail = emailEl?.value ?? "";
+    const domPassword = passwordEl?.value ?? "";
+    if (domEmail) {
+      setEmail((prev) => (prev === domEmail ? prev : domEmail));
+    }
+    if (domPassword) {
+      setPassword((prev) => (prev === domPassword ? prev : domPassword));
+    }
+
+    const emailAuto = checkElementAutofill(emailEl);
+    const passwordAuto = checkElementAutofill(passwordEl);
+    setAutofilledFields((prev) =>
+      prev.email === emailAuto && prev.password === passwordAuto
+        ? prev
+        : { email: emailAuto, password: passwordAuto }
+    );
+  }, [checkElementAutofill]);
+
+  useEffect(() => {
+    const timers = [100, 400, 1000].map((delay) =>
+      window.setTimeout(syncAutofilledValues, delay)
+    );
+    return () => {
+      for (const id of timers) {
+        window.clearTimeout(id);
+      }
+    };
+  }, [syncAutofilledValues]);
+
+  const emailError = validateEmailAddress(email, "id");
+  const passwordError = password ? undefined : "Password wajib diisi.";
+  const visibleEmailError = touched.email ? emailError : undefined;
+  const visiblePasswordError = touched.password ? passwordError : undefined;
+  const isEmailReady = !emailError || autofilledFields.email;
+  const isPasswordReady = !passwordError || autofilledFields.password;
+  const isLoginFormValid = isEmailReady && isPasswordReady;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setTouched({ email: true, password: true });
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError("Masukkan alamat email yang valid.");
+    const effectiveEmail = (emailInputRef.current?.value ?? email).trim();
+    const effectivePassword = passwordInputRef.current?.value ?? password;
+    if (effectiveEmail !== email) setEmail(effectiveEmail);
+    if (effectivePassword !== password) setPassword(effectivePassword);
+
+    const submitEmailError = validateEmailAddress(effectiveEmail, "id");
+    if (submitEmailError) {
+      setAutofilledFields({ email: false, password: false });
+      setError(submitEmailError);
       return;
     }
 
-    if (!password) {
+    if (!effectivePassword) {
+      setAutofilledFields((prev) => ({ ...prev, password: false }));
       setError("Password wajib diisi.");
       return;
     }
@@ -36,8 +108,8 @@ export default function LoginForm() {
     try {
       const supabase = createClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
+        email: effectiveEmail,
+        password: effectivePassword,
       });
 
       if (signInError) {
@@ -117,7 +189,13 @@ export default function LoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          onFocusCapture={syncAutofilledValues}
+          onPointerDownCapture={syncAutofilledValues}
+          noValidate
+          className="space-y-5"
+        >
           <div>
             <label
               htmlFor="email"
@@ -126,15 +204,42 @@ export default function LoginForm() {
               Email
             </label>
             <input
+              ref={emailInputRef}
               id="email"
               type="email"
+              inputMode="email"
               autoComplete="email"
+              maxLength={254}
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={Boolean(visibleEmailError)}
+              aria-describedby={visibleEmailError ? "login-email-error" : undefined}
+              onChange={(e) => {
+                setAutofilledFields((prev) => ({ ...prev, email: false }));
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
+              onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
               placeholder="admin@example.com"
-              className="min-h-[44px] w-full border border-[#D9D7D2] bg-white px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#666666] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/12"
+              className={`min-h-[44px] w-full border bg-white px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#666666] focus:outline-none focus:ring-2 ${
+                visibleEmailError
+                  ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15"
+                  : touched.email && !emailError
+                  ? "border-[#15803D]/60 focus:border-[#111111] focus:ring-[#111111]/12"
+                  : "border-[#D9D7D2] focus:border-[#111111] focus:ring-[#111111]/12"
+              }`}
             />
+            <div aria-live="polite">
+              {visibleEmailError && (
+                <p
+                  id="login-email-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                >
+                  {visibleEmailError}
+                </p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -145,21 +250,54 @@ export default function LoginForm() {
               Password
             </label>
             <input
+              ref={passwordInputRef}
               id="password"
               type="password"
               autoComplete="current-password"
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(visiblePasswordError)}
+              aria-describedby={
+                visiblePasswordError ? "login-password-error" : undefined
+              }
+              onChange={(e) => {
+                setAutofilledFields((prev) => ({ ...prev, password: false }));
+                setPassword(e.target.value);
+                if (error) setError("");
+              }}
+              onBlur={() =>
+                setTouched((prev) => ({ ...prev, password: true }))
+              }
               placeholder="Masukkan password"
-              className="min-h-[44px] w-full border border-[#D9D7D2] bg-white px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#666666] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/12"
+              className={`min-h-[44px] w-full border bg-white px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#666666] focus:outline-none focus:ring-2 ${
+                visiblePasswordError
+                  ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15"
+                  : "border-[#D9D7D2] focus:border-[#111111] focus:ring-[#111111]/12"
+              }`}
             />
+            <div aria-live="polite">
+              {visiblePasswordError && (
+                <p
+                  id="login-password-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-[#B91C1C]"
+                >
+                  {visiblePasswordError}
+                </p>
+              )}
+            </div>
           </div>
+
+          {!isLoginFormValid && !loading && (
+            <p className="text-xs text-[#595959]">
+              Isi email yang valid dan password untuk mengaktifkan tombol masuk.
+            </p>
+          )}
 
           <button
             type="submit"
-            disabled={loading}
-            className="min-h-[44px] w-full bg-[#111111] px-4 py-3 text-xs font-medium tracking-[0.12em] text-white uppercase transition-colors hover:bg-[#8F4A2E] disabled:opacity-50"
+            disabled={loading || !isLoginFormValid}
+            className="min-h-[44px] w-full bg-[#111111] px-4 py-3 text-xs font-medium tracking-[0.12em] text-white uppercase transition-colors hover:bg-[#8F4A2E] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Memproses..." : "Masuk ke Dashboard"}
           </button>

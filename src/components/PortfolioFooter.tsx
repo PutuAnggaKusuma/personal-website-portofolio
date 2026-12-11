@@ -1,25 +1,44 @@
+import Link from "next/link";
 import { STUDIO_CONTACT } from "@/lib/contact";
 import BackToTopButton from "./BackToTopButton";
 import { Reveal } from "./ScrollReveal";
 import StartConversationAction from "./StartConversationAction";
 import WikanMark from "./WikanMark";
 
-export default function PortfolioFooter() {
+interface PortfolioFooterProps {
+  showPrefooter?: boolean;
+}
+
+export default function PortfolioFooter({
+  showPrefooter = true,
+}: PortfolioFooterProps) {
   return (
     <div id="contact">
-      <section className="arch-prefooter" aria-labelledby="inquiry-heading">
-        <div className="arch-container">
-          <Reveal className="arch-prefooter-box">
-            <p className="arch-eyebrow">05 / Direct Commission</p>
-            <h2 id="inquiry-heading" className="arch-prefooter-title">
-              Planning a private residence, interior fit-out, or spatial study?
-            </h2>
-            <StartConversationAction />
-          </Reveal>
-        </div>
-      </section>
+      {showPrefooter && (
+        <section className="arch-prefooter" aria-labelledby="inquiry-heading">
+          <div className="arch-container">
+            <Reveal className="arch-prefooter-box">
+              <p className="arch-eyebrow">05 / Direct Commission</p>
+              <h2 id="inquiry-heading" className="arch-prefooter-title">
+                Planning a private residence, interior fit-out, or spatial
+                study?
+              </h2>
+              <div className="arch-prefooter-actions">
+                <StartConversationAction />
+                <Link href="/brief" className="arch-bracket-link">
+                  [ Project Brief Form ]
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
 
-      <footer className="arch-footer">
+      <footer
+        className={
+          showPrefooter ? "arch-footer" : "arch-footer arch-footer--standalone"
+        }
+      >
         <div className="arch-container">
           <Reveal className="arch-footer-inner" delayMs={60}>
             <div className="arch-footer-top">

@@ -1,4 +1,7 @@
+import { isValidHttpUrl } from "@/lib/form-validators";
 import { KATEGORI_OPTIONS } from "@/types/portofolio";
+
+export { isValidHttpUrl };
 
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME_TYPES = [
@@ -22,15 +25,6 @@ export interface ProjectFormInput {
 export type ProjectFieldErrors = Partial<
   Record<keyof ProjectFormInput | "cover" | "gallery", string>
 >;
-
-export function isValidHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
 const ALLOWED_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"];
 

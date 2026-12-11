@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import AdminBriefsPanel from "@/components/AdminBriefsPanel";
 import {
   AdminConfirmModal,
   AdminToastStack,
@@ -19,6 +20,7 @@ import {
   type ProjectFormInput,
 } from "@/lib/portofolio-validation";
 import { createClient } from "@/lib/supabase/client";
+import type { ProjectBriefRecord } from "@/types/brief";
 import {
   KATEGORI_OPTIONS,
   TYPOLOGY_OPTIONS_BY_CATEGORY,
@@ -43,11 +45,15 @@ type PendingAdminAction =
       previewImageUrl?: string;
     }
   | { type: "delete_project"; project: PortofolioWithMedias }
+  | { type: "delete_brief"; brief: ProjectBriefRecord }
   | { type: "delete_media"; media: PortofolioMedia }
   | { type: "logout" };
 
 interface AdminDashboardProps {
   initialProjects: PortofolioWithMedias[];
+  initialBriefs?: ProjectBriefRecord[];
+  briefsSetupMissing?: boolean;
+  briefsInitialError?: string | null;
   userEmail: string;
   initialError?: string | null;
 }
@@ -145,16 +151,30 @@ async function uploadImageToStorage(
 
 export default function AdminDashboard({
   initialProjects,
+  initialBriefs = [],
+  briefsSetupMissing: initialBriefsSetupMissing = false,
+  briefsInitialError = null,
   userEmail,
   initialError = null,
 }: AdminDashboardProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"projects" | "briefs">("projects");
   const [projects, setProjects] =
     useState<PortofolioWithMedias[]>(initialProjects);
+  const [briefs, setBriefs] = useState<ProjectBriefRecord[]>(initialBriefs);
+  const [briefsSetupMissing, setBriefsSetupMissing] = useState(
+    initialBriefsSetupMissing
+  );
+  const [briefsError, setBriefsError] = useState(briefsInitialError ?? "");
+  const [deletingBriefId, setDeletingBriefId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<ProjectFormInput>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState<ProjectFieldErrors>({});
+  const [coverUploadWarning, setCoverUploadWarning] = useState("");
+  const [touchedFields, setTouchedFields] = useState<
+    Partial<Record<keyof ProjectFormInput | "cover", boolean>>
+  >({});
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverObjectUrl, setCoverObjectUrl] = useState<string>("");
   const [queuedGallery, setQueuedGallery] = useState<QueuedGalleryItem[]>([]);
@@ -299,6 +319,8 @@ export default function AdminDashboard({
     setCoverWithPreview(null);
     clearQueuedGallery();
     setFieldErrors({});
+    setCoverUploadWarning("");
+    setTouchedFields({});
     resetFileInputs();
   }
 
@@ -306,6 +328,8 @@ export default function AdminDashboard({
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFieldErrors({});
+    setCoverUploadWarning("");
+    setTouchedFields({});
     setCoverWithPreview(null);
     clearQueuedGallery();
     setExistingMedias([]);
@@ -315,8 +339,7 @@ export default function AdminDashboard({
   }
 
   function openEditForm(project: PortofolioWithMedias) {
-    setEditingId(project.id);
-    setForm({
+    const editForm: ProjectFormInput = {
       nama_portofolio: project.nama_portofolio,
       deskripsi_portofolio: project.deskripsi_portofolio,
       tahun_bangunan: project.tahun_bangunan,
@@ -325,8 +348,24 @@ export default function AdminDashboard({
       lokasi_bangunan: project.lokasi_bangunan,
       kategori_bangunan: project.kategori_bangunan.trim().toLowerCase(),
       foto_bangunan: project.foto_bangunan,
-    });
+    };
+    const { errors: initialEditErrors } = validateProjectForm(editForm, false);
+    const initialTouched: Partial<
+      Record<keyof ProjectFormInput | "cover", boolean>
+    > = {};
+    for (const key of Object.keys(initialEditErrors) as Array<
+      keyof ProjectFieldErrors
+    >) {
+      if (key !== "gallery") {
+        initialTouched[key as keyof ProjectFormInput | "cover"] = true;
+      }
+    }
+
+    setEditingId(project.id);
+    setForm(editForm);
     setFieldErrors({});
+    setCoverUploadWarning("");
+    setTouchedFields(initialTouched);
     setCoverWithPreview(null);
     clearQueuedGallery();
     setExistingMedias(project.portofolio_medias ?? []);
@@ -337,6 +376,7 @@ export default function AdminDashboard({
 
   function handleCoverFileChange(file: File | null) {
     setFieldErrors((prev) => ({ ...prev, cover: undefined }));
+    setCoverUploadWarning("");
     if (!file) {
       setCoverWithPreview(null);
       return;
@@ -344,7 +384,7 @@ export default function AdminDashboard({
 
     const err = validateImageFile(file);
     if (err) {
-      setFieldErrors((prev) => ({ ...prev, cover: err }));
+      setCoverUploadWarning(err);
       if (coverInputRef.current) coverInputRef.current.value = "";
       setCoverWithPreview(null);
       return;
@@ -387,6 +427,7 @@ export default function AdminDashboard({
     );
     queuedGalleryRef.current = nextQueued;
     setQueuedGallery(nextQueued);
+    setFieldErrors((prev) => ({ ...prev, gallery: undefined }));
   }
 
   function updateField<K extends keyof ProjectFormInput>(
@@ -399,6 +440,10 @@ export default function AdminDashboard({
       [key]: undefined,
       ...(key === "foto_bangunan" ? { cover: undefined } : {}),
     }));
+  }
+
+  function markFieldTouched(key: keyof ProjectFormInput | "cover") {
+    setTouchedFields((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -717,6 +762,8 @@ export default function AdminDashboard({
       }
       if (paginatedProjects.length <= 1 && safePage > 1) {
         setCurrentPage(safePage - 1);
+      } else if (safePage !== currentPage) {
+        setCurrentPage(safePage);
       }
 
       await refreshProjects();
@@ -728,6 +775,69 @@ export default function AdminDashboard({
       pushToast("error", "Gagal Menghapus Proyek", errMsg);
     } finally {
       setDeletingProjectId(null);
+      setPendingAction(null);
+    }
+  }
+
+  async function refreshBriefs() {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("project_briefs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+
+    if (error) {
+      const missing =
+        error.code === "42P01" ||
+        error.code === "PGRST205" ||
+        error.message.includes("project_briefs");
+      setBriefsSetupMissing(missing);
+      if (!missing) {
+        setBriefsError(`Gagal memuat brief klien: ${error.message}`);
+      }
+      return;
+    }
+
+    setBriefsSetupMissing(false);
+    setBriefsError("");
+    if (data) {
+      setBriefs(data as ProjectBriefRecord[]);
+    }
+    router.refresh();
+  }
+
+  function requestDeleteBrief(brief: ProjectBriefRecord) {
+    if (deletingBriefId !== null) return;
+    setPendingAction({ type: "delete_brief", brief });
+  }
+
+  async function executeDeleteBrief(brief: ProjectBriefRecord) {
+    if (deletingBriefId !== null) return;
+    setDeletingBriefId(brief.id);
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("project_briefs")
+        .delete()
+        .eq("id", brief.id);
+
+      if (error) throw new Error(error.message);
+
+      setBriefs((prev) => prev.filter((item) => item.id !== brief.id));
+      pushToast(
+        "success",
+        "Brief Dihapus",
+        `Brief "${brief.nama}" (${brief.reference_code}) berhasil dihapus.`
+      );
+      router.refresh();
+    } catch (err) {
+      const errMsg =
+        err instanceof Error ? err.message : "Gagal menghapus brief klien.";
+      pushToast("error", "Gagal Menghapus Brief", errMsg);
+    } finally {
+      setDeletingBriefId(null);
       setPendingAction(null);
     }
   }
@@ -785,6 +895,52 @@ export default function AdminDashboard({
     form.kategori_bangunan.trim() && form.tipe_bangunan.trim()
   );
 
+  const { errors: liveProjectErrors } = validateProjectForm(
+    form,
+    Boolean(coverFile)
+  );
+  const visibleFieldErrors: ProjectFieldErrors = { ...liveProjectErrors };
+  for (const key of Object.keys(visibleFieldErrors) as Array<
+    keyof ProjectFieldErrors
+  >) {
+    const touchedKey = key as keyof ProjectFormInput | "cover";
+    if (!touchedFields[touchedKey] && !fieldErrors[key]) {
+      delete visibleFieldErrors[key];
+    }
+  }
+  for (const key of Object.keys(fieldErrors) as Array<
+    keyof ProjectFieldErrors
+  >) {
+    if (fieldErrors[key]) {
+      visibleFieldErrors[key] = fieldErrors[key];
+    }
+  }
+  const PROJECT_FIELD_LABELS: Partial<Record<keyof ProjectFieldErrors, string>> = {
+    kategori_bangunan: "Kategori Karya",
+    tipe_bangunan: fieldConfig.admin.tipeLabel,
+    nama_portofolio: fieldConfig.admin.namaLabel,
+    tahun_bangunan: fieldConfig.admin.tahunLabel,
+    luas_bangunan: fieldConfig.admin.luasLabel,
+    lokasi_bangunan: fieldConfig.admin.lokasiLabel,
+    deskripsi_portofolio: fieldConfig.admin.deskripsiLabel,
+    cover: "Foto Utama / URL",
+  };
+  const missingProjectLabels = (
+    Object.keys(liveProjectErrors) as Array<keyof ProjectFieldErrors>
+  )
+    .map((key) => PROJECT_FIELD_LABELS[key])
+    .filter((label): label is string => Boolean(label));
+  const missingProjectSummary =
+    missingProjectLabels.length <= 3
+      ? missingProjectLabels.join(", ")
+      : `${missingProjectLabels.slice(0, 3).join(", ")} (+${
+          missingProjectLabels.length - 3
+        } lainnya)`;
+  const isProjectFormReady =
+    isClassificationReady &&
+    Object.keys(liveProjectErrors).length === 0 &&
+    !fieldErrors.cover;
+
   function handleCategoryChange(nextCategory: string) {
     setForm((prev) => ({
       ...prev,
@@ -799,6 +955,11 @@ export default function AdminDashboard({
       ...prev,
       kategori_bangunan: undefined,
       tipe_bangunan: undefined,
+    }));
+    setTouchedFields((prev) => ({
+      ...prev,
+      kategori_bangunan: true,
+      tipe_bangunan: false,
     }));
   }
 
@@ -917,6 +1078,7 @@ export default function AdminDashboard({
     submitting ||
     loggingOut ||
     deletingProjectId !== null ||
+    deletingBriefId !== null ||
     deletingMediaId !== null;
 
   const confirmConfig: ConfirmDialogConfig | null = (() => {
@@ -989,6 +1151,29 @@ export default function AdminDashboard({
       };
     }
 
+    if (pendingAction.type === "delete_brief") {
+      return {
+        eyebrow: "Konfirmasi Hapus Brief",
+        title: `Hapus brief "${pendingAction.brief.nama}"?`,
+        description:
+          "Data brief klien ini akan dihapus permanen dari daftar arsip Admin.",
+        confirmLabel: "Ya, Hapus Brief",
+        cancelLabel: "Batal",
+        tone: "danger",
+        summaryRows: [
+          { label: "Kode Ref", value: pendingAction.brief.reference_code },
+          {
+            label: "Tipe",
+            value:
+              pendingAction.brief.jenis_proyek === "komersial"
+                ? "Komersial"
+                : "Residensial",
+          },
+          { label: "Lokasi", value: pendingAction.brief.lokasi_proyek },
+        ],
+      };
+    }
+
     return {
       eyebrow: "Konfirmasi Hapus Foto",
       title: "Hapus foto galeri ini?",
@@ -1011,6 +1196,8 @@ export default function AdminDashboard({
       void executeSaveProject(pendingAction.cleaned);
     } else if (pendingAction.type === "delete_project") {
       void executeDeleteProject(pendingAction.project);
+    } else if (pendingAction.type === "delete_brief") {
+      void executeDeleteBrief(pendingAction.brief);
     } else if (pendingAction.type === "delete_media") {
       void executeDeleteMedia(pendingAction.media);
     } else {
@@ -1067,7 +1254,51 @@ export default function AdminDashboard({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div
+          role="tablist"
+          aria-label="Menu Admin Dashboard"
+          className="mb-6 inline-flex flex-wrap gap-1.5 rounded-xl border border-[#E5E3DE] bg-white p-1 shadow-sm"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "projects"}
+            onClick={() => setActiveTab("projects")}
+            className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
+              activeTab === "projects"
+                ? "bg-neutral-900 text-white"
+                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            }`}
+          >
+            Daftar Portofolio ({projects.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "briefs"}
+            onClick={() => setActiveTab("briefs")}
+            className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors cursor-pointer sm:text-sm ${
+              activeTab === "briefs"
+                ? "bg-neutral-900 text-white"
+                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            }`}
+          >
+            Brief Klien ({briefs.length})
+          </button>
+        </div>
+
+        {activeTab === "briefs" ? (
+          <AdminBriefsPanel
+            briefs={briefs}
+            setupMissing={briefsSetupMissing}
+            errorMessage={briefsError || null}
+            deletingBriefId={deletingBriefId}
+            onRequestDeleteBrief={requestDeleteBrief}
+            onRefreshBriefs={refreshBriefs}
+          />
+        ) : (
+          <>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Daftar Portofolio</h2>
             <p className="text-sm text-neutral-500">
@@ -1139,12 +1370,13 @@ export default function AdminDashboard({
                       value={form.kategori_bangunan}
                       placeholder="Pilih kategori karya..."
                       searchPlaceholder="Cari kategori..."
-                      hasError={Boolean(fieldErrors.kategori_bangunan)}
+                      hasError={Boolean(visibleFieldErrors.kategori_bangunan)}
                       onChange={handleCategoryChange}
+                      onBlur={() => markFieldTouched("kategori_bangunan")}
                     />
-                    {fieldErrors.kategori_bangunan && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.kategori_bangunan}
+                    {visibleFieldErrors.kategori_bangunan && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.kategori_bangunan}
                       </p>
                     )}
                   </div>
@@ -1171,12 +1403,16 @@ export default function AdminDashboard({
                           : "Pilih kategori terlebih dahulu..."
                       }
                       searchPlaceholder="Cari tipologi atau ketik khusus..."
-                      hasError={Boolean(fieldErrors.tipe_bangunan)}
-                      onChange={(val) => updateField("tipe_bangunan", val)}
+                      hasError={Boolean(visibleFieldErrors.tipe_bangunan)}
+                      onChange={(val) => {
+                        markFieldTouched("tipe_bangunan");
+                        updateField("tipe_bangunan", val);
+                      }}
+                      onBlur={() => markFieldTouched("tipe_bangunan")}
                     />
-                    {fieldErrors.tipe_bangunan && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.tipe_bangunan}
+                    {visibleFieldErrors.tipe_bangunan && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.tipe_bangunan}
                       </p>
                     )}
                   </div>
@@ -1219,17 +1455,18 @@ export default function AdminDashboard({
                       onChange={(e) =>
                         updateField("nama_portofolio", e.target.value)
                       }
-                      aria-invalid={Boolean(fieldErrors.nama_portofolio)}
+                      onBlur={() => markFieldTouched("nama_portofolio")}
+                      aria-invalid={Boolean(visibleFieldErrors.nama_portofolio)}
                       placeholder={fieldConfig.admin.namaPlaceholder}
                       className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                        fieldErrors.nama_portofolio
+                        visibleFieldErrors.nama_portofolio
                           ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                           : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                       }`}
                     />
-                    {fieldErrors.nama_portofolio && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.nama_portofolio}
+                    {visibleFieldErrors.nama_portofolio && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.nama_portofolio}
                       </p>
                     )}
                   </div>
@@ -1249,23 +1486,27 @@ export default function AdminDashboard({
                       maxLength={4}
                       required
                       value={form.tahun_bangunan}
-                      onChange={(e) =>
-                        updateField(
-                          "tahun_bangunan",
-                          e.target.value.replace(/\D/g, "").slice(0, 4)
-                        )
-                      }
-                      aria-invalid={Boolean(fieldErrors.tahun_bangunan)}
+                      onChange={(e) => {
+                        const cleanYear = e.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 4);
+                        if (cleanYear.length === 4) {
+                          markFieldTouched("tahun_bangunan");
+                        }
+                        updateField("tahun_bangunan", cleanYear);
+                      }}
+                      onBlur={() => markFieldTouched("tahun_bangunan")}
+                      aria-invalid={Boolean(visibleFieldErrors.tahun_bangunan)}
                       placeholder={fieldConfig.admin.tahunPlaceholder}
                       className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                        fieldErrors.tahun_bangunan
+                        visibleFieldErrors.tahun_bangunan
                           ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                           : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                       }`}
                     />
-                    {fieldErrors.tahun_bangunan && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.tahun_bangunan}
+                    {visibleFieldErrors.tahun_bangunan && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.tahun_bangunan}
                       </p>
                     )}
                   </div>
@@ -1287,17 +1528,18 @@ export default function AdminDashboard({
                       onChange={(e) =>
                         updateField("luas_bangunan", e.target.value)
                       }
-                      aria-invalid={Boolean(fieldErrors.luas_bangunan)}
+                      onBlur={() => markFieldTouched("luas_bangunan")}
+                      aria-invalid={Boolean(visibleFieldErrors.luas_bangunan)}
                       placeholder={fieldConfig.admin.luasPlaceholder}
                       className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                        fieldErrors.luas_bangunan
+                        visibleFieldErrors.luas_bangunan
                           ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                           : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                       }`}
                     />
-                    {fieldErrors.luas_bangunan && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.luas_bangunan}
+                    {visibleFieldErrors.luas_bangunan && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.luas_bangunan}
                       </p>
                     )}
                   </div>
@@ -1319,17 +1561,18 @@ export default function AdminDashboard({
                       onChange={(e) =>
                         updateField("lokasi_bangunan", e.target.value)
                       }
-                      aria-invalid={Boolean(fieldErrors.lokasi_bangunan)}
+                      onBlur={() => markFieldTouched("lokasi_bangunan")}
+                      aria-invalid={Boolean(visibleFieldErrors.lokasi_bangunan)}
                       placeholder={fieldConfig.admin.lokasiPlaceholder}
                       className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                        fieldErrors.lokasi_bangunan
+                        visibleFieldErrors.lokasi_bangunan
                           ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                           : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                       }`}
                     />
-                    {fieldErrors.lokasi_bangunan && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.lokasi_bangunan}
+                    {visibleFieldErrors.lokasi_bangunan && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.lokasi_bangunan}
                       </p>
                     )}
                   </div>
@@ -1352,17 +1595,18 @@ export default function AdminDashboard({
                     onChange={(e) =>
                       updateField("deskripsi_portofolio", e.target.value)
                     }
-                    aria-invalid={Boolean(fieldErrors.deskripsi_portofolio)}
+                    onBlur={() => markFieldTouched("deskripsi_portofolio")}
+                    aria-invalid={Boolean(visibleFieldErrors.deskripsi_portofolio)}
                     placeholder={fieldConfig.admin.deskripsiPlaceholder}
                     className={`min-h-[200px] w-full resize-y rounded-lg border px-3.5 py-2.5 text-sm leading-relaxed transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                      fieldErrors.deskripsi_portofolio
+                      visibleFieldErrors.deskripsi_portofolio
                         ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                         : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                     }`}
                   />
-                  {fieldErrors.deskripsi_portofolio && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {fieldErrors.deskripsi_portofolio}
+                  {visibleFieldErrors.deskripsi_portofolio && (
+                    <p role="alert" className="mt-1 text-xs text-red-600">
+                      {visibleFieldErrors.deskripsi_portofolio}
                     </p>
                   )}
                 </div>
@@ -1397,6 +1641,7 @@ export default function AdminDashboard({
                             setCoverWithPreview(null);
                             if (coverInputRef.current)
                               coverInputRef.current.value = "";
+                            markFieldTouched("cover");
                           }}
                           className="shrink-0 font-medium text-red-600 hover:underline cursor-pointer disabled:cursor-not-allowed"
                         >
@@ -1412,20 +1657,37 @@ export default function AdminDashboard({
                       id="foto_bangunan_url"
                       type="url"
                       value={form.foto_bangunan}
-                      onChange={(e) =>
-                        updateField("foto_bangunan", e.target.value)
-                      }
-                      aria-invalid={Boolean(fieldErrors.cover)}
+                      onChange={(e) => {
+                        setCoverUploadWarning("");
+                        updateField("foto_bangunan", e.target.value);
+                      }}
+                      onBlur={() => markFieldTouched("cover")}
+                      aria-invalid={Boolean(visibleFieldErrors.cover)}
                       placeholder="Atau tempel URL foto utama (opsional jika upload file)"
                       className={`mt-2 w-full rounded-lg border px-3 py-2 text-xs transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 ${
-                        fieldErrors.cover
+                        visibleFieldErrors.cover
                           ? "border-red-500 focus:border-red-600 focus:ring-red-500/15"
                           : "border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/12"
                       }`}
                     />
-                    {fieldErrors.cover && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.cover}
+                    {coverUploadWarning && (
+                      <div
+                        role="alert"
+                        className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700"
+                      >
+                        <span>{coverUploadWarning}</span>
+                        <button
+                          type="button"
+                          onClick={() => setCoverUploadWarning("")}
+                          className="shrink-0 font-medium underline hover:text-red-900 cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    )}
+                    {visibleFieldErrors.cover && (
+                      <p role="alert" className="mt-1 text-xs text-red-600">
+                        {visibleFieldErrors.cover}
                       </p>
                     )}
 
@@ -1461,9 +1723,24 @@ export default function AdminDashboard({
                       className="block w-full text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-neutral-200 disabled:cursor-not-allowed"
                     />
                     {fieldErrors.gallery && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {fieldErrors.gallery}
-                      </p>
+                      <div
+                        role="alert"
+                        className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700"
+                      >
+                        <span>{fieldErrors.gallery}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              gallery: undefined,
+                            }))
+                          }
+                          className="shrink-0 font-medium underline hover:text-red-900 cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
                     )}
 
                     {queuedGallery.length > 0 && (
@@ -1534,7 +1811,14 @@ export default function AdminDashboard({
                 </div>
               </fieldset>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                {isClassificationReady && !isProjectFormReady && !submitting && (
+                  <p className="mr-auto text-xs text-neutral-500">
+                    {missingProjectSummary
+                      ? `Perlu dilengkapi / diperbaiki: ${missingProjectSummary}`
+                      : "Lengkapi semua field wajib dengan format yang benar untuk menyimpan."}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={closeForm}
@@ -1544,7 +1828,7 @@ export default function AdminDashboard({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isClassificationReady || submitting}
+                  disabled={!isProjectFormReady || submitting}
                   className="rounded-lg bg-black px-5 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                 >
                   {submitting
@@ -2087,6 +2371,8 @@ export default function AdminDashboard({
             </>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );

@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AdminDashboard from "@/components/AdminDashboard";
 import { createClient } from "@/lib/supabase/server";
+import type { ProjectBriefRecord } from "@/types/brief";
 import type { PortofolioWithMedias } from "@/types/portofolio";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Admin Dashboard | Wikan",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -50,9 +57,29 @@ export default async function AdminPage() {
 
   const initialProjects = (data ?? []) as PortofolioWithMedias[];
 
+  const { data: briefsData, error: briefsError } = await supabase
+    .from("project_briefs")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+
+  const briefsSetupMissing = Boolean(
+    briefsError &&
+      (briefsError.code === "42P01" ||
+        briefsError.code === "PGRST205" ||
+        briefsError.message.includes("project_briefs"))
+  );
+
   return (
     <AdminDashboard
       initialProjects={initialProjects}
+      initialBriefs={(briefsData ?? []) as ProjectBriefRecord[]}
+      briefsSetupMissing={briefsSetupMissing}
+      briefsInitialError={
+        briefsError && !briefsSetupMissing
+          ? `Gagal memuat brief klien: ${briefsError.message}`
+          : null
+      }
       userEmail={user.email ?? "Admin"}
       initialError={error ? `Gagal memuat portofolio: ${error.message}` : null}
     />

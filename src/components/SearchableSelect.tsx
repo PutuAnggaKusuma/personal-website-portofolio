@@ -21,6 +21,7 @@ interface SearchableSelectProps {
   placement?: "bottom" | "top";
   size?: "md" | "sm";
   onChange: (value: string) => void;
+  onBlur?: () => void;
 }
 
 export default function SearchableSelect({
@@ -37,6 +38,7 @@ export default function SearchableSelect({
   placement = "bottom",
   size = "md",
   onChange,
+  onBlur,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -46,11 +48,13 @@ export default function SearchableSelect({
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const optionsRef = useRef(options);
   const valueRef = useRef(value);
+  const onBlurRef = useRef(onBlur);
 
   useEffect(() => {
     optionsRef.current = options;
     valueRef.current = value;
-  }, [options, value]);
+    onBlurRef.current = onBlur;
+  }, [options, value, onBlur]);
 
   const selectedOption = options.find(
     (opt) => opt.value.toLowerCase() === value.toLowerCase()
@@ -104,6 +108,7 @@ export default function SearchableSelect({
       ) {
         setOpen(false);
         setQuery("");
+        onBlurRef.current?.();
       }
     }
 
@@ -112,6 +117,7 @@ export default function SearchableSelect({
         setOpen(false);
         setQuery("");
         triggerRef.current?.focus();
+        onBlurRef.current?.();
       }
     }
 
@@ -180,9 +186,10 @@ export default function SearchableSelect({
   function handleContainerBlur(e: React.FocusEvent<HTMLDivElement>) {
     if (!open) return;
     const nextTarget = e.relatedTarget as Node | null;
-    if (nextTarget && !e.currentTarget.contains(nextTarget)) {
+    if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
       setOpen(false);
       setQuery("");
+      onBlur?.();
     }
   }
 
@@ -205,10 +212,13 @@ export default function SearchableSelect({
         aria-expanded={open}
         onClick={() => {
           if (disabled) return;
-          setOpen((prev) => {
-            if (prev) setQuery("");
-            return !prev;
-          });
+          if (open) {
+            setQuery("");
+            setOpen(false);
+            onBlur?.();
+          } else {
+            setOpen(true);
+          }
         }}
         className={`flex w-full items-center justify-between rounded-lg border text-left transition-colors focus-visible:outline-none ${size === "sm"
           ? "min-h-[34px] gap-2 px-2.5 py-1 text-xs font-medium"

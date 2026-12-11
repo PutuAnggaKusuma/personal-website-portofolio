@@ -1068,6 +1068,13 @@
   color: #111111;
 }
 
+.arch-prefooter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
 .arch-bracket-link {
   display: inline-flex;
   align-items: center;
@@ -1096,9 +1103,19 @@
   padding-bottom: 40px;
 }
 
+.arch-footer--standalone {
+  border-top: 1px solid #e5e3de;
+  padding-top: 40px;
+}
+
 .arch-footer-inner {
   border-top: 1px solid #111111;
   padding-top: 36px;
+}
+
+.arch-footer--standalone .arch-footer-inner {
+  border-top: none;
+  padding-top: 0;
 }
 
 .arch-footer-top {
@@ -1817,6 +1834,36 @@ a.arch-modal-row:hover {
   transition: none;
 }
 
+@keyframes arch-step-badge-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes arch-step-check-draw {
+  0% {
+    stroke-dashoffset: 18;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.arch-step-check-badge {
+  animation: arch-step-badge-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.arch-step-check-path {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 0;
+  animation: arch-step-check-draw 340ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arch-hero-slide,
   .arch-card-media img,
@@ -1849,7 +1896,9 @@ a.arch-modal-row:hover {
 
   .arch-route-topbar::after,
   .arch-spinner,
-  .arch-skeleton-block {
+  .arch-skeleton-block,
+  .arch-step-check-badge,
+  .arch-step-check-path {
     animation: none;
   }
 }
