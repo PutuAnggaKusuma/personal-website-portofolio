@@ -55,7 +55,12 @@ export default function PortfolioFooter({
             <div className="arch-footer-columns">
               <div>
                 <p className="arch-footer-label">Phone</p>
-                <a href={STUDIO_CONTACT.phoneHref} className="arch-footer-link">
+                <a
+                  href={STUDIO_CONTACT.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="arch-footer-link"
+                >
                   {STUDIO_CONTACT.phoneDisplay}
                 </a>
               </div>
@@ -63,7 +68,9 @@ export default function PortfolioFooter({
               <div>
                 <p className="arch-footer-label">Project Inquiries</p>
                 <a
-                  href={`mailto:${STUDIO_CONTACT.email}`}
+                  href={STUDIO_CONTACT.gmailUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="arch-footer-link"
                 >
                   {STUDIO_CONTACT.email}
